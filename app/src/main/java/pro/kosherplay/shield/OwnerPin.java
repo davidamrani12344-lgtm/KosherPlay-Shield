@@ -65,6 +65,9 @@ public final class OwnerPin {
 
     /** HMAC-SHA256 עם המפתח הסודי + Dynamic truncation (כמו TOTP) למספר ספרות נתון. */
     static String hmacDigits(String message, int digits) {
+        // הגנה: אם המפתח לא הוזרק בבנייה, אסור לחשב קודים – אחרת המפתח הוא טקסט ציבורי
+        // מהמאגר וכל אחד יכול לייצר קוד שחזור/פתיחה. במצב כזה כל קוד נדחה.
+        if (RECOVERY_SECRET.startsWith("REPLACE_") || RECOVERY_SECRET.length() < 32) return null;
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(RECOVERY_SECRET.getBytes("UTF-8"), "HmacSHA256"));
