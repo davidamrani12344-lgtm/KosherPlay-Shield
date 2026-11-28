@@ -179,7 +179,7 @@ public class KosherProtectionService extends Service {
         }
 
         builder.setContentTitle("מגן כשר פעיל")
-               .setContentText("המכשיר מוגן ומסונכרן עם שרתי כשר פליי")
+               .setContentText("המכשיר מוגן – הסינון פעיל")
                .setSmallIcon(R.mipmap.ic_launcher)
                .setContentIntent(pendingIntent)
                .setOngoing(true);
