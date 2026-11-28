@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<device-admin xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- סעיף 3 (מאושר ע"י החברה): הוסרו wipe-data, reset-password, limit-password,
+         watch-login, disable-keyguard-features – לא בשימוש והקפיצו ללקוח אזהרה מפחידה.
+         מנהל המכשיר משמש להגנה מפני הסרת האפליקציה; לשם כך מספיקה מדיניות אחת. -->
+    <uses-policies>
+        <force-lock />
+    </uses-policies>
+</device-admin>
