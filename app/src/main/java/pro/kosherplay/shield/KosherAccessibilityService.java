@@ -52,6 +52,8 @@ public class KosherAccessibilityService extends AccessibilityService {
     public static final String KEY_SHOW_CLOSE_PAGE_POPUP = "show_close_page_popup";
 
     private long lastBlockTime = 0;
+    /** האפליקציה שנחסמה עכשיו – רק אם מותר לבקש עבורה קוד פתיחה (לא הגדרות ולא התקנות). */
+    private String unlockablePkg = null;
 
     @Override
     protected void onServiceConnected() {
@@ -139,6 +141,8 @@ public class KosherAccessibilityService extends AccessibilityService {
             if (allowed != null && allowed.contains(pkg)) {
                 return; // Explicitly allowed by owner
             }
+            if (UnlockCodes.isTempAllowed(this, pkg)) return; // אושר בקוד ל-30 דקות
+            unlockablePkg = pkg;
             blockAndClose("דפדפן אינטרנט נחסם. נדרש אישור בעלים (כשר פלאי פלוס)");
             return;
         }
@@ -151,6 +155,10 @@ public class KosherAccessibilityService extends AccessibilityService {
         if (allowed == null && isDefaultAllowed(pkg)) {
             return; // Owner hasn't configured yet – basic system tools open by default
         }
+        if (UnlockCodes.isTempAllowed(this, pkg)) {
+            return; // אושר בקוד אישור ל-30 דקות
+        }
+        unlockablePkg = pkg;
 
         // Block unauthorized package
         blockAndClose("האפליקציה אינה מורשית לשימוש (מצב בעלים - כשר פלאי פלוס)");
@@ -468,6 +476,8 @@ public class KosherAccessibilityService extends AccessibilityService {
     }
 
     private void blockAndClose(final String reason) {
+        final String blockedPkg = unlockablePkg;
+        unlockablePkg = null;
         performGlobalAction(GLOBAL_ACTION_HOME);
 
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -485,6 +495,7 @@ public class KosherAccessibilityService extends AccessibilityService {
                 popupIntent.putExtra("reason", reason);
                 popupIntent.putExtra("support_code", "4137");
                 popupIntent.putExtra("hash", getRealDeviceId());
+                if (blockedPkg != null) popupIntent.putExtra("blocked_pkg", blockedPkg);
                 popupIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                 startActivity(popupIntent);
             } catch (Throwable t) {

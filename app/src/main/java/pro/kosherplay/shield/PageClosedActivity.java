@@ -152,6 +152,28 @@ public class PageClosedActivity extends Activity {
         });
         contentBox.addView(btnClose);
 
+        // בקשת פתיחת אפליקציה (תכונה מתקדמת) – רק לאפליקציות רגילות ודפדפנים
+        final String blockedPkg = getIntent() != null ? getIntent().getStringExtra("blocked_pkg") : null;
+        if (blockedPkg != null && FeatureFlags.isOn(this, FeatureFlags.UNLOCK_REQUEST)) {
+            Button btnUnlock = new Button(this);
+            btnUnlock.setText("🔓 בקשת אישור / יש לי קוד");
+            btnUnlock.setTextSize(15);
+            btnUnlock.setTextColor(Color.parseColor("#0369A1"));
+            btnUnlock.setBackgroundColor(Color.TRANSPARENT);
+            LinearLayout.LayoutParams ubParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            ubParams.setMargins(0, (int)(8 * density), 0, 0);
+            btnUnlock.setLayoutParams(ubParams);
+            btnUnlock.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    showUnlockDialog(blockedPkg);
+                }
+            });
+            contentBox.addView(btnUnlock);
+        }
+
         // Small gray hash at the bottom: "5b1c7bd33c42894e"
         String hash = getIntent() != null && getIntent().getStringExtra("hash") != null
             ? getIntent().getStringExtra("hash") : "";
@@ -205,6 +227,65 @@ public class PageClosedActivity extends Activity {
         });
         builder.setNegativeButton("ביטול", null);
         builder.show();
+    }
+
+    private void showUnlockDialog(final String pkg) {
+        String appName = pkg;
+        try {
+            android.content.pm.PackageManager pm = getPackageManager();
+            appName = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString();
+        } catch (Throwable ignored) {}
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(48, 16, 48, 0);
+
+        TextView info = new TextView(this);
+        info.setText("מסור לבעלים את הפרטים:\nאפליקציה: " + appName + "\nמזהה מכשיר: " + OwnerPin.getDeviceId(this));
+        info.setTextIsSelectable(true);
+        info.setTextSize(15);
+        info.setPadding(0, 0, 0, 16);
+        box.addView(info);
+
+        final EditText etCode = new EditText(this);
+        etCode.setInputType(InputType.TYPE_CLASS_NUMBER);
+        etCode.setGravity(Gravity.CENTER);
+        etCode.setHint("קוד אישור (6 ספרות)");
+        box.addView(etCode);
+
+        new AlertDialog.Builder(this)
+            .setTitle("בקשת פתיחה: " + appName)
+            .setView(box)
+            .setPositiveButton("פתח", new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    UnlockCodes.Mode m = UnlockCodes.verify(PageClosedActivity.this, pkg, etCode.getText().toString());
+                    if (m == UnlockCodes.Mode.TEMP_30) {
+                        Toast.makeText(PageClosedActivity.this, "האפליקציה נפתחה ל-30 דקות", Toast.LENGTH_LONG).show();
+                        openApp(pkg);
+                    } else if (m == UnlockCodes.Mode.PERMANENT) {
+                        Toast.makeText(PageClosedActivity.this, "האפליקציה אושרה לצמיתות", Toast.LENGTH_LONG).show();
+                        openApp(pkg);
+                    } else if (OwnerPin.isLocked(PageClosedActivity.this)) {
+                        Toast.makeText(PageClosedActivity.this, OwnerPin.failMessage(PageClosedActivity.this, OwnerPin.Result.LOCKED), Toast.LENGTH_LONG).show();
+                    } else {
+                        Toast.makeText(PageClosedActivity.this, "קוד שגוי", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            })
+            .setNegativeButton("ביטול", null)
+            .show();
+    }
+
+    private void openApp(String pkg) {
+        try {
+            Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i != null) {
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            }
+        } catch (Throwable ignored) {}
+        finish();
     }
 
     private void goHome() {

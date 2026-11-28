@@ -718,9 +718,20 @@ public class OwnerActivity extends Activity {
         addFeatureRow(list, FeatureFlags.TAMPER_ALERTS, "התראות על ניסיונות עקיפה",
             "הודעה לבעלים כשמנסים לכבות או למחוק את ההגנה.", false);
         addFeatureRow(list, FeatureFlags.UNLOCK_REQUEST, "בקשת פתיחת אפליקציה",
-            "המשתמש מבקש, הבעלים מאשר או דוחה.", false);
+            "במסך החסימה: \"בקשת אישור / יש לי קוד\". הבעלים מקבל קוד ומוסר אותו.", true);
         addFeatureRow(list, FeatureFlags.KOSHER_BROWSER, "דפדפן כשר",
-            "פותח רק אתרים מרשימה מאושרת.", false);
+            "פותח רק אתרים מרשימה מאושרת. מופיע במסך האפליקציות כשהוא מופעל.", true);
+
+        Button btnSites = new Button(this);
+        btnSites.setText("🌐 אתרים מאושרים — הוספה והסרה");
+        btnSites.setTextSize(13);
+        btnSites.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showSitesDialog();
+            }
+        });
+        list.addView(btnSites);
         addFeatureRow(list, FeatureFlags.REMOTE_PANEL, "פאנל ניהול מרחוק",
             "ניהול הטלפון מהטלפון של הבעלים.", false);
         addFeatureRow(list, FeatureFlags.DEVICE_OWNER, "הגנת Device Owner",
@@ -766,12 +777,91 @@ public class OwnerActivity extends Activity {
                 @Override
                 public void onCheckedChanged(CompoundButton b, boolean on) {
                     FeatureFlags.set(OwnerActivity.this, key, on);
+                    if (FeatureFlags.KOSHER_BROWSER.equals(key)) {
+                        BrowserWhitelist.applyComponent(OwnerActivity.this, on);
+                    }
                     Toast.makeText(OwnerActivity.this, on ? "התכונה הופעלה" : "התכונה כובתה", Toast.LENGTH_SHORT).show();
                 }
             });
         }
         row.addView(sw);
         parent.addView(row);
+    }
+
+    private void showSitesDialog() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(40, 16, 40, 0);
+
+        TextView tvDefaults = new TextView(this);
+        tvDefaults.setText("כלולים תמיד: " + BrowserWhitelist.DEFAULT_SITES.length
+            + " אתרים של ממשלה, קופות חולים, בנקים ותחבורה.\nאתרים שהוספת (לחיצה על אתר מסירה אותו):");
+        tvDefaults.setTextSize(13);
+        tvDefaults.setPadding(0, 0, 0, 12);
+        box.addView(tvDefaults);
+
+        final LinearLayout ownerList = new LinearLayout(this);
+        ownerList.setOrientation(LinearLayout.VERTICAL);
+        box.addView(ownerList);
+
+        final EditText etSite = new EditText(this);
+        etSite.setHint("למשל: example.co.il");
+        etSite.setSingleLine(true);
+        etSite.setTextDirection(View.TEXT_DIRECTION_LTR);
+        box.addView(etSite);
+
+        final Runnable[] refresh = new Runnable[1];
+        refresh[0] = new Runnable() {
+            @Override
+            public void run() {
+                ownerList.removeAllViews();
+                List<String> sites = BrowserWhitelist.ownerSites(OwnerActivity.this);
+                if (sites.isEmpty()) {
+                    TextView none = new TextView(OwnerActivity.this);
+                    none.setText("(עדיין לא נוספו אתרים)");
+                    none.setTextColor(Color.parseColor("#94A3B8"));
+                    ownerList.addView(none);
+                }
+                for (final String d : sites) {
+                    Button b = new Button(OwnerActivity.this);
+                    b.setText("✕  " + d);
+                    b.setAllCaps(false);
+                    b.setOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            BrowserWhitelist.removeOwnerSite(OwnerActivity.this, d);
+                            refresh[0].run();
+                        }
+                    });
+                    ownerList.addView(b);
+                }
+            }
+        };
+        refresh[0].run();
+
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("אתרים מאושרים לדפדפן הכשר")
+            .setView(box)
+            .setPositiveButton("הוסף", null)
+            .setNegativeButton("סגור", null)
+            .create();
+        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
+            @Override
+            public void onShow(DialogInterface d) {
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (BrowserWhitelist.addOwnerSite(OwnerActivity.this, etSite.getText().toString())) {
+                            etSite.setText("");
+                            refresh[0].run();
+                        } else {
+                            etSite.setError("כתובת לא תקינה");
+                        }
+                    }
+                });
+            }
+        });
+        dialog.show();
     }
 
     private void pickHours(final Button btnHours) {

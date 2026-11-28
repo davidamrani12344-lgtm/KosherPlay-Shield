@@ -60,21 +60,48 @@ public final class OwnerPin {
     private static final String KEY_FORCE_NEW_PIN = "force_new_pin";
 
     static String recoveryCodeFor(String deviceId, String yyyymmdd) {
+        return hmacDigits(deviceId + ":" + yyyymmdd, 8);
+    }
+
+    /** HMAC-SHA256 עם המפתח הסודי + Dynamic truncation (כמו TOTP) למספר ספרות נתון. */
+    static String hmacDigits(String message, int digits) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(RECOVERY_SECRET.getBytes("UTF-8"), "HmacSHA256"));
-            byte[] h = mac.doFinal((deviceId + ":" + yyyymmdd).getBytes("UTF-8"));
-            // Dynamic truncation (כמו TOTP)
+            byte[] h = mac.doFinal(message.getBytes("UTF-8"));
             int off = h[h.length - 1] & 0x0f;
             int bin = ((h[off] & 0x7f) << 24) | ((h[off + 1] & 0xff) << 16)
                     | ((h[off + 2] & 0xff) << 8) | (h[off + 3] & 0xff);
-            return String.format(Locale.US, "%08d", bin % 100000000);
+            int mod = 1;
+            for (int i = 0; i < digits; i++) mod *= 10;
+            return String.format(Locale.US, "%0" + digits + "d", bin % mod);
         } catch (Throwable t) {
             return null;
         }
     }
 
-    private static String utcDate(long millis) {
+    // עזרים משותפים להגבלת ניסיונות (משמשים גם את UnlockCodes)
+    static boolean isLocked(Context ctx) {
+        return lockRemainingMinutes(ctx) > 0;
+    }
+
+    static Result registerFailure(Context ctx) {
+        SharedPreferences p = prefs(ctx);
+        int fails = p.getInt(KEY_PIN_FAILS, 0) + 1;
+        if (fails >= MAX_FAILS) {
+            p.edit().putInt(KEY_PIN_FAILS, 0)
+                    .putLong(KEY_PIN_LOCK_UNTIL, System.currentTimeMillis() + LOCK_MS).apply();
+            return Result.LOCKED;
+        }
+        p.edit().putInt(KEY_PIN_FAILS, fails).apply();
+        return Result.WRONG;
+    }
+
+    static void resetFailures(Context ctx) {
+        prefs(ctx).edit().putInt(KEY_PIN_FAILS, 0).apply();
+    }
+
+    static String utcDate(long millis) {
         SimpleDateFormat f = new SimpleDateFormat("yyyyMMdd", Locale.US);
         f.setTimeZone(TimeZone.getTimeZone("UTC"));
         return f.format(new Date(millis));

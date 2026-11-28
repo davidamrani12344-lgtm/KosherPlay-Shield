@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="pro.kosherplay.shield"
-    android:versionCode="273"
-    android:versionName="2.7.3">
+    android:versionCode="274"
+    android:versionName="2.7.4">
 
     <uses-sdk
         android:minSdkVersion="23"
@@ -114,6 +114,28 @@
             android:exported="false"
             android:launchMode="singleTop"
             android:windowSoftInputMode="stateHidden|adjustResize" />
+
+        <!-- דפדפן כשר (תכונה מתקדמת): כבוי כברירת מחדל, מופעל ממסך הבעלים -->
+        <activity
+            android:name=".KosherBrowserActivity"
+            android:label="דפדפן כשר"
+            android:icon="@mipmap/ic_launcher"
+            android:enabled="false"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+            </intent-filter>
+        </activity>
 
         <receiver
             android:name=".KosherDeviceAdminReceiver"
