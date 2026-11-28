@@ -119,6 +119,20 @@ public class KosherAccessibilityService extends AccessibilityService {
         // 5. Iron exclusions: launchers, dialer, keyboards, systemui, google play services
         if (isIronExclusion(pkg)) return;
 
+        // 5b. וואטסאפ כשר (תכונה מתקדמת): חסימת סטטוסים / ערוצים / עדכונים, הצ'אטים פתוחים
+        if (FeatureFlags.isOn(this, FeatureFlags.KOSHER_WHATSAPP) && isWhatsApp(pkg) && isWhatsAppUpdatesScreen(event)) {
+            performGlobalAction(GLOBAL_ACTION_BACK);
+            showThrottledToast("סטטוסים וערוצים חסומים בוואטסאפ כשר");
+            return;
+        }
+
+        // 5c. הגבלות זמן (תכונה מתקדמת): מחוץ לשעות המותרות נשארים פתוחים רק כלי בסיס
+        if (FeatureFlags.isOutsideAllowedHours(this) && !isDefaultAllowed(pkg)) {
+            blockAndClose("מחוץ לשעות השימוש שהגדיר הבעלים (" +
+                FeatureFlags.fmt(FeatureFlags.getStart(this)) + "–" + FeatureFlags.fmt(FeatureFlags.getEnd(this)) + ")");
+            return;
+        }
+
         // 6. Strict Browser Blocker: Chrome, Samsung Browser, Firefox, Opera, Edge, etc.
         if (isBrowserPackage(pkg)) {
             Set<String> allowed = prefs.getStringSet(KEY_ALLOWED_PACKAGES, null);
@@ -140,6 +154,60 @@ public class KosherAccessibilityService extends AccessibilityService {
 
         // Block unauthorized package
         blockAndClose("האפליקציה אינה מורשית לשימוש (מצב בעלים - כשר פלאי פלוס)");
+    }
+
+    // ===================== וואטסאפ כשר =====================
+    private static boolean isWhatsApp(String pkg) {
+        return "com.whatsapp".equals(pkg) || "com.whatsapp.w4b".equals(pkg);
+    }
+
+    private static final String[] WA_TAB_LABELS = {
+        "עדכונים", "סטטוס", "סטטוסים", "ערוצים", "Updates", "Status", "Channels"
+    };
+
+    /** מסך סטטוס/ערוץ שנפתח, או לחיצה על לשונית "עדכונים". */
+    private boolean isWhatsAppUpdatesScreen(AccessibilityEvent event) {
+        CharSequence cls = event.getClassName();
+        if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && cls != null) {
+            String c = cls.toString().toLowerCase();
+            if (c.contains("status") || c.contains("newsletter") || c.contains("updates") || c.contains("channel")) {
+                return true;
+            }
+        }
+        if (event.getEventType() == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            // התאמה מדויקת בלבד – כדי לא לחסום הודעה רגילה שמופיעה בה המילה
+            if (event.getText() != null) {
+                for (CharSequence cs : event.getText()) {
+                    if (cs != null && isWaTabLabel(cs.toString())) return true;
+                }
+            }
+            if (event.getContentDescription() != null && isWaTabLabel(event.getContentDescription().toString())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isWaTabLabel(String t) {
+        String x = t.trim();
+        for (String l : WA_TAB_LABELS) {
+            if (l.equalsIgnoreCase(x)) return true;
+        }
+        return false;
+    }
+
+    private long lastToastTime = 0;
+
+    private void showThrottledToast(final String msg) {
+        long now = System.currentTimeMillis();
+        if (now - lastToastTime < 2500) return;
+        lastToastTime = now;
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                Toast.makeText(KosherAccessibilityService.this, msg, Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     public static boolean isBrowserPackage(String pkg) {

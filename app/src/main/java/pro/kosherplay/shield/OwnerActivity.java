@@ -381,6 +381,29 @@ public class OwnerActivity extends Activity {
         bypassBanner.addView(tvBypassStatus);
         header.addView(bypassBanner);
 
+        // ⚙️ תכונות מתקדמות – מתג לכל תכונה (לבקשת מנהל החברה)
+        Button btnFeatures = new Button(this);
+        btnFeatures.setText("⚙️ תכונות מתקדמות — הפעלה וכיבוי");
+        btnFeatures.setTextSize(14);
+        btnFeatures.setTypeface(Typeface.DEFAULT_BOLD);
+        btnFeatures.setTextColor(Color.WHITE);
+        GradientDrawable featBg = new GradientDrawable();
+        featBg.setCornerRadius(14);
+        featBg.setColor(Color.parseColor("#0F172A"));
+        btnFeatures.setBackground(featBg);
+        LinearLayout.LayoutParams featParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        featParams.setMargins(0, 8, 0, 4);
+        btnFeatures.setLayoutParams(featParams);
+        btnFeatures.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showAdvancedFeaturesDialog();
+            }
+        });
+        header.addView(btnFeatures);
+
         // Master Protection Card
         final SharedPreferences prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         boolean isMasterOn = prefs.getBoolean(KEY_PROTECTION_ENABLED, true);
@@ -663,6 +686,115 @@ public class OwnerActivity extends Activity {
 
         // Load Apps Asynchronously
         loadInstalledApps();
+    }
+
+    // ===================== תכונות מתקדמות =====================
+    private void showAdvancedFeaturesDialog() {
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(32, 16, 32, 16);
+        list.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        scroll.addView(list);
+
+        addFeatureRow(list, FeatureFlags.KOSHER_WHATSAPP, "וואטסאפ כשר",
+            "חוסם סטטוסים, ערוצים ועדכונים. הצ'אטים נשארים פתוחים.", true);
+        addFeatureRow(list, FeatureFlags.TIME_LIMITS, "הגבלות זמן",
+            "מחוץ לשעות שנבחרו נפתחים רק שעון, אנשי קשר, הודעות ומחשבון.", true);
+
+        // כפתור בחירת שעות
+        final Button btnHours = new Button(this);
+        btnHours.setText("🕒 שעות מותרות: " + FeatureFlags.fmt(FeatureFlags.getStart(this))
+            + "–" + FeatureFlags.fmt(FeatureFlags.getEnd(this)));
+        btnHours.setTextSize(13);
+        btnHours.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pickHours(btnHours);
+            }
+        });
+        list.addView(btnHours);
+
+        addFeatureRow(list, FeatureFlags.TAMPER_ALERTS, "התראות על ניסיונות עקיפה",
+            "הודעה לבעלים כשמנסים לכבות או למחוק את ההגנה.", false);
+        addFeatureRow(list, FeatureFlags.UNLOCK_REQUEST, "בקשת פתיחת אפליקציה",
+            "המשתמש מבקש, הבעלים מאשר או דוחה.", false);
+        addFeatureRow(list, FeatureFlags.KOSHER_BROWSER, "דפדפן כשר",
+            "פותח רק אתרים מרשימה מאושרת.", false);
+        addFeatureRow(list, FeatureFlags.REMOTE_PANEL, "פאנל ניהול מרחוק",
+            "ניהול הטלפון מהטלפון של הבעלים.", false);
+        addFeatureRow(list, FeatureFlags.DEVICE_OWNER, "הגנת Device Owner",
+            "חסימת מצב בטוח, איפוס, התקנות ומחיקה ברמת המערכת.", false);
+
+        new AlertDialog.Builder(this)
+            .setTitle("תכונות מתקדמות")
+            .setView(scroll)
+            .setPositiveButton("סגור", null)
+            .show();
+    }
+
+    /** שורה עם מתג. built=false → מוצג "בקרוב" והמתג נעול. */
+    private void addFeatureRow(LinearLayout parent, final String key, String title, String desc, boolean built) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(8, 18, 8, 18);
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+
+        TextView tvT = new TextView(this);
+        tvT.setText(built ? title : title + "  (בקרוב)");
+        tvT.setTextSize(15);
+        tvT.setTypeface(Typeface.DEFAULT_BOLD);
+        tvT.setTextColor(Color.parseColor(built ? "#0F172A" : "#94A3B8"));
+        col.addView(tvT);
+
+        TextView tvD = new TextView(this);
+        tvD.setText(desc);
+        tvD.setTextSize(12);
+        tvD.setTextColor(Color.parseColor("#64748B"));
+        col.addView(tvD);
+        row.addView(col);
+
+        Switch sw = new Switch(this);
+        sw.setChecked(built && FeatureFlags.isOn(this, key));
+        sw.setEnabled(built);
+        if (built) {
+            sw.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton b, boolean on) {
+                    FeatureFlags.set(OwnerActivity.this, key, on);
+                    Toast.makeText(OwnerActivity.this, on ? "התכונה הופעלה" : "התכונה כובתה", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+        row.addView(sw);
+        parent.addView(row);
+    }
+
+    private void pickHours(final Button btnHours) {
+        final int curStart = FeatureFlags.getStart(this);
+        final int curEnd = FeatureFlags.getEnd(this);
+        new android.app.TimePickerDialog(this, new android.app.TimePickerDialog.OnTimeSetListener() {
+            @Override
+            public void onTimeSet(android.widget.TimePicker tp, int h1, int m1) {
+                final int start = h1 * 60 + m1;
+                new android.app.TimePickerDialog(OwnerActivity.this, new android.app.TimePickerDialog.OnTimeSetListener() {
+                    @Override
+                    public void onTimeSet(android.widget.TimePicker tp2, int h2, int m2) {
+                        int end = h2 * 60 + m2;
+                        if (end == start) {
+                            Toast.makeText(OwnerActivity.this, "שעת התחלה וסיום לא יכולות להיות זהות", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        FeatureFlags.setWindow(OwnerActivity.this, start, end);
+                        btnHours.setText("🕒 שעות מותרות: " + FeatureFlags.fmt(start) + "–" + FeatureFlags.fmt(end));
+                    }
+                }, curEnd / 60, curEnd % 60, true) {{ setTitle("שעת סיום"); }}.show();
+            }
+        }, curStart / 60, curStart % 60, true) {{ setTitle("שעת התחלה"); }}.show();
     }
 
     private void updateMasterStatusText(boolean isMasterOn) {
