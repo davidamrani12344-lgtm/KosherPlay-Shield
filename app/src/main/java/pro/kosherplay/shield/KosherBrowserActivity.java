@@ -142,7 +142,31 @@ public class KosherBrowserActivity extends Activity {
         web.setDownloadListener(new android.webkit.DownloadListener() {
             @Override
             public void onDownloadStart(String url, String ua, String cd, String mime, long len) {
-                Toast.makeText(KosherBrowserActivity.this, "הורדת קבצים חסומה בדפדפן הכשר", Toast.LENGTH_SHORT).show();
+                // לפי החלטת החברה: הורדות מותרות רק מאתרים מאושרים (טפסים מבנקים, קופות חולים, ממשלה)
+                Uri u = Uri.parse(url);
+                if (!isAllowed(u)) {
+                    Toast.makeText(KosherBrowserActivity.this, "הורדה מאתר שאינו מאושר חסומה", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                try {
+                    String name = android.webkit.URLUtil.guessFileName(url, cd, mime);
+                    android.app.DownloadManager.Request r = new android.app.DownloadManager.Request(u);
+                    r.setMimeType(mime);
+                    r.addRequestHeader("User-Agent", ua);
+                    String cookies = android.webkit.CookieManager.getInstance().getCookie(url);
+                    if (cookies != null) r.addRequestHeader("Cookie", cookies);
+                    r.setTitle(name);
+                    r.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                    if (android.os.Build.VERSION.SDK_INT >= 29) {
+                        r.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, name);
+                    } else {
+                        r.setDestinationInExternalFilesDir(KosherBrowserActivity.this, android.os.Environment.DIRECTORY_DOWNLOADS, name);
+                    }
+                    ((android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(r);
+                    Toast.makeText(KosherBrowserActivity.this, "מוריד: " + name, Toast.LENGTH_SHORT).show();
+                } catch (Throwable t) {
+                    Toast.makeText(KosherBrowserActivity.this, "ההורדה נכשלה", Toast.LENGTH_SHORT).show();
+                }
             }
         });
         root.addView(web);

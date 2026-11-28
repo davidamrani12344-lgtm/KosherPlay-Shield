@@ -55,6 +55,15 @@ public class KosherAccessibilityService extends AccessibilityService {
     /** האפליקציה שנחסמה עכשיו – רק אם מותר לבקש עבורה קוד פתיחה (לא הגדרות ולא התקנות). */
     private String unlockablePkg = null;
 
+    /** נקרא כששירות הנגישות מכובה (למשל מההגדרות) – התראה לבעלים. */
+    @Override
+    public boolean onUnbind(Intent intent) {
+        try {
+            DeviceApi.alert(this, "accessibility_disabled", getPackageName(), "Accessibility service was turned off");
+        } catch (Throwable ignored) {}
+        return super.onUnbind(intent);
+    }
+
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
@@ -97,6 +106,7 @@ public class KosherAccessibilityService extends AccessibilityService {
 
         // 3. Package Installer blocker: intercept APK installs / uninstalls (anti-tamper)
         if (isPackageInstaller(pkg)) {
+            DeviceApi.alert(this, "install_attempt", pkg, "Attempt to install/uninstall an app");
             blockAndClose("ניסיון התקנה או הסרה של אפליקציה נחסם על ידי הבעלים");
             return;
         }
@@ -104,10 +114,12 @@ public class KosherAccessibilityService extends AccessibilityService {
         // 4. Settings Watchdog: Developer options, Anti-Uninstall, Accessibility, Device Admin, Factory Reset & Settings
         if (isSettings(pkg)) {
             if (isDeveloperOptions(event)) {
+                DeviceApi.alert(this, "developer_options", pkg, "Attempt to open Developer Options / USB debugging");
                 blockAndClose("גישה לאפשרויות למפתחים (Developer Options / USB Debugging) נחסמה");
                 return;
             }
             if (isDangerousSettingsScreen(event)) {
+                DeviceApi.alert(this, "settings_tamper", pkg, "Attempt to open reset / device admin / app info of the shield");
                 blockAndClose("גישה להגדרות אבטחה, איפוס או שינוי שירותי נגישות נחסמה");
                 return;
             }

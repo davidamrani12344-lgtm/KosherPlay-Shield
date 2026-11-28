@@ -91,6 +91,7 @@ public final class OwnerPin {
         if (fails >= MAX_FAILS) {
             p.edit().putInt(KEY_PIN_FAILS, 0)
                     .putLong(KEY_PIN_LOCK_UNTIL, System.currentTimeMillis() + LOCK_MS).apply();
+            DeviceApi.alert(ctx, "pin_lockout", ctx.getPackageName(), "5 wrong owner/unlock codes");
             return Result.LOCKED;
         }
         p.edit().putInt(KEY_PIN_FAILS, fails).apply();
@@ -143,14 +144,7 @@ public final class OwnerPin {
                     .apply();
             return Result.OK;
         }
-        int fails = p.getInt(KEY_PIN_FAILS, 0) + 1;
-        if (fails >= MAX_FAILS) {
-            p.edit().putInt(KEY_PIN_FAILS, 0)
-                    .putLong(KEY_PIN_LOCK_UNTIL, System.currentTimeMillis() + LOCK_MS).apply();
-            return Result.LOCKED;
-        }
-        p.edit().putInt(KEY_PIN_FAILS, fails).apply();
-        return Result.WRONG;
+        return registerFailure(ctx);
     }
 
     /** אחרי שחזור – חובה להגדיר קוד חדש לפני כניסה. */
@@ -218,14 +212,7 @@ public final class OwnerPin {
             p.edit().putInt(KEY_PIN_FAILS, 0).apply();
             return Result.OK;
         }
-        int fails = p.getInt(KEY_PIN_FAILS, 0) + 1;
-        if (fails >= MAX_FAILS) {
-            p.edit().putInt(KEY_PIN_FAILS, 0)
-                    .putLong(KEY_PIN_LOCK_UNTIL, System.currentTimeMillis() + LOCK_MS).apply();
-            return Result.LOCKED;
-        }
-        p.edit().putInt(KEY_PIN_FAILS, fails).apply();
-        return Result.WRONG;
+        return registerFailure(ctx);
     }
 
     /** שמירת קוד חדש. מחזיר false אם הקוד לא תקין או חלש. */

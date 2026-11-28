@@ -1,0 +1,133 @@
+package pro.kosherplay.shield;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
+
+import org.json.JSONObject;
+
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+/**
+ * תקשורת עם הבוט של החברה ב-Vercel (התראות עקיפה + בקשות פתיחה).
+ *
+ * פורמט (לפי מפרט החברה):
+ *   POST {API_BASE}/api/device/alert            – התראה על ניסיון עקיפה
+ *   POST {API_BASE}/api/device/request-unlock   – בקשת פתיחת אפליקציה
+ *   Body:    {"deviceId","timestamp","eventType","packageName","details"}
+ *   Headers: X-Device-Id, X-Signature = HMAC-SHA256(body, DEVICE_API_KEY) בקידוד hex (אותיות קטנות)
+ *
+ * ⚠️ DEVICE_API_KEY מוזרק רק בזמן הבנייה. הוא משמש רק לחתימת בקשות ולא פותח שום דבר.
+ *    לעולם לא SUPPORT_KEY ולא RECOVERY_SECRET.
+ * אם המפתח או הכתובת לא הוזרקו – לא נשלח כלום (ולא קורס).
+ */
+public final class DeviceApi {
+    private DeviceApi() {}
+
+    private static final String DEVICE_API_KEY = "REPLACE_WITH_DEVICE_KEY_AT_BUILD_TIME";
+    private static final String API_BASE = "https://REPLACE_WITH_API_BASE_URL";
+
+    private static final String KEY_LAST_ALERT = "last_alert_";
+    private static final long ALERT_THROTTLE_MS = 10 * 60 * 1000L; // אותה התראה לכל היותר פעם ב-10 דקות
+
+    public interface Callback { void done(boolean ok, String status); }
+
+    public static boolean isConfigured() {
+        return !DEVICE_API_KEY.startsWith("REPLACE_") && !API_BASE.contains("REPLACE_");
+    }
+
+    /** התראה לבעלים על ניסיון עקיפה – רק אם התכונה מופעלת. */
+    public static void alert(Context ctx, String eventType, String pkg, String details) {
+        if (ctx == null || !FeatureFlags.isOn(ctx, FeatureFlags.TAMPER_ALERTS)) return;
+        SharedPreferences p = ctx.getSharedPreferences(OwnerPin.PREFS_NAME, Context.MODE_PRIVATE);
+        String k = KEY_LAST_ALERT + eventType + ":" + pkg;
+        long now = System.currentTimeMillis();
+        if (now - p.getLong(k, 0) < ALERT_THROTTLE_MS) return;
+        p.edit().putLong(k, now).apply();
+        post(ctx.getApplicationContext(), "/api/device/alert", eventType, pkg, details, null);
+    }
+
+    /** בקשת פתיחת אפליקציה – הבוט שולח לבעלים כפתורי אישור, והבעלים מקבל קוד. */
+    public static void requestUnlock(Context ctx, String pkg, String appName, Callback cb) {
+        post(ctx.getApplicationContext(), "/api/device/request-unlock", "unlock_request", pkg, appName, cb);
+    }
+
+    private static void post(final Context ctx, final String path, final String eventType,
+                             final String pkg, final String details, final Callback cb) {
+        if (!isConfigured()) {
+            deliver(cb, false, "not_configured");
+            return;
+        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                HttpURLConnection conn = null;
+                try {
+                    String deviceId = OwnerPin.getDeviceId(ctx);
+                    JSONObject body = new JSONObject();
+                    body.put("deviceId", deviceId);
+                    body.put("timestamp", System.currentTimeMillis() / 1000);
+                    body.put("eventType", eventType);
+                    body.put("packageName", pkg == null ? "" : pkg);
+                    body.put("details", details == null ? "" : details);
+                    byte[] bytes = body.toString().getBytes("UTF-8");
+
+                    conn = (HttpURLConnection) new URL(API_BASE + path).openConnection();
+                    conn.setRequestMethod("POST");
+                    conn.setConnectTimeout(8000);
+                    conn.setReadTimeout(8000);
+                    conn.setDoOutput(true);
+                    conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                    conn.setRequestProperty("X-Device-Id", deviceId);
+                    conn.setRequestProperty("X-Signature", hmacHex(bytes));
+                    OutputStream os = conn.getOutputStream();
+                    os.write(bytes);
+                    os.close();
+
+                    int code = conn.getResponseCode();
+                    String status = "http_" + code;
+                    if (code == 200) {
+                        java.io.InputStream in = conn.getInputStream();
+                        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                        byte[] buf = new byte[2048];
+                        int n;
+                        while ((n = in.read(buf)) > 0 && bo.size() < 16000) bo.write(buf, 0, n);
+                        in.close();
+                        JSONObject r = new JSONObject(bo.toString("UTF-8"));
+                        status = r.optString("status", "ok");
+                        deliver(cb, r.optBoolean("success", false), status);
+                    } else {
+                        deliver(cb, false, status);
+                    }
+                } catch (Throwable t) {
+                    deliver(cb, false, "network_error");
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+            }
+        }).start();
+    }
+
+    static String hmacHex(byte[] data) throws Exception {
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(DEVICE_API_KEY.getBytes("UTF-8"), "HmacSHA256"));
+        byte[] h = mac.doFinal(data);
+        StringBuilder sb = new StringBuilder();
+        for (byte b : h) sb.append(String.format(java.util.Locale.US, "%02x", b));
+        return sb.toString();
+    }
+
+    private static void deliver(final Callback cb, final boolean ok, final String status) {
+        if (cb == null) return;
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() { cb.done(ok, status); }
+        });
+    }
+}

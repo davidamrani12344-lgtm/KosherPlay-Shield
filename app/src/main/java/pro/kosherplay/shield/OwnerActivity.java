@@ -716,7 +716,7 @@ public class OwnerActivity extends Activity {
         list.addView(btnHours);
 
         addFeatureRow(list, FeatureFlags.TAMPER_ALERTS, "התראות על ניסיונות עקיפה",
-            "הודעה לבעלים כשמנסים לכבות או למחוק את ההגנה.", false);
+            "הודעה לבעלים בוואטסאפ: ניסיון התקנה, אפשרויות מפתחים, איפוס, כיבוי נגישות, 5 קודים שגויים.", true);
         addFeatureRow(list, FeatureFlags.UNLOCK_REQUEST, "בקשת פתיחת אפליקציה",
             "במסך החסימה: \"בקשת אישור / יש לי קוד\". הבעלים מקבל קוד ומוסר אותו.", true);
         addFeatureRow(list, FeatureFlags.KOSHER_BROWSER, "דפדפן כשר",

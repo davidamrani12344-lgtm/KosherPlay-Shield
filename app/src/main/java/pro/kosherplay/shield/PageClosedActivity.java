@@ -274,7 +274,37 @@ public class PageClosedActivity extends Activity {
                 }
             })
             .setNegativeButton("ביטול", null)
+            .setNeutralButton("שלח בקשה לבעלים", new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    sendRequest(pkg);
+                }
+            })
             .show();
+    }
+
+    private void sendRequest(final String pkg) {
+        String name = pkg;
+        try {
+            android.content.pm.PackageManager pm = getPackageManager();
+            name = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString();
+        } catch (Throwable ignored) {}
+        Toast.makeText(this, "שולח בקשה לבעלים...", Toast.LENGTH_SHORT).show();
+        DeviceApi.requestUnlock(this, pkg, name, new DeviceApi.Callback() {
+            @Override
+            public void done(boolean ok, String status) {
+                if (ok) {
+                    Toast.makeText(PageClosedActivity.this,
+                        "הבקשה נשלחה. כשהבעלים יאשר, הוא יקבל קוד – הקש אותו כאן.", Toast.LENGTH_LONG).show();
+                } else if ("not_configured".equals(status)) {
+                    Toast.makeText(PageClosedActivity.this,
+                        "שליחה אוטומטית לא זמינה. מסור לבעלים את הפרטים ידנית.", Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(PageClosedActivity.this,
+                        "השליחה נכשלה (אין אינטרנט?). אפשר למסור לבעלים את הפרטים ידנית.", Toast.LENGTH_LONG).show();
+                }
+            }
+        });
     }
 
     private void openApp(String pkg) {
