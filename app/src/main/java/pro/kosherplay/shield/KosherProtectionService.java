@@ -21,7 +21,6 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.ImageView;
@@ -252,9 +251,9 @@ public class KosherProtectionService extends Service {
                     if (windowManager == null) return;
 
                     final DisplayMetrics dm = getResources().getDisplayMetrics();
-                    // סעיף 5: היה 46.7% מרוחב המסך באמצע המסך וכיסה טקסט. עכשיו סמל קטן בפינה.
-                    final int badgeSize = Math.max((int) (56 * dm.density), (int) (dm.widthPixels * 0.14f));
-                    final int margin = (int) (6 * dm.density);
+                    // לבקשת מנהל החברה: הסמל במיקום ובגודל המקוריים בדיוק – קבוע, לא זז ולא מוקטן.
+                    // 46.7% מרוחב המסך, ממוקם בחלק העליון כמו בגרסה 2.7.2.
+                    final int badgeSize = (int) (dm.widthPixels * 0.467f);
 
                     int layoutFlag;
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -263,75 +262,27 @@ public class KosherProtectionService extends Service {
                         layoutFlag = WindowManager.LayoutParams.TYPE_PHONE;
                     }
 
-                    // FIX: היה FLAG_NOT_TOUCHABLE – לכן לחיצה אחת ו-7 לחיצות למצב בעלים לא עבדו בכלל
+                    // FLAG_NOT_TOUCHABLE: הסמל גדול, ולכן חייב לא לתפוס לחיצות – אחרת הוא היה חוסם
+                    // לחיצות על מה שמתחתיו (ווידג'טים, כפתורים). לכן גם לחיצה עליו לא עושה כלום.
                     params = new WindowManager.LayoutParams(
                         badgeSize,
                         badgeSize,
                         layoutFlag,
-                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED,
                         PixelFormat.TRANSLUCENT
                     );
 
-                    final SharedPreferences bp = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
                     params.gravity = Gravity.TOP | Gravity.LEFT;
-                    params.x = bp.getInt(KEY_BADGE_X, dm.widthPixels - badgeSize - margin); // ברירת מחדל: דופן ימין
-                    params.y = bp.getInt(KEY_BADGE_Y, (int) (dm.heightPixels * 0.30f));
-                    params.x = Math.max(0, Math.min(params.x, dm.widthPixels - badgeSize));
-                    params.y = Math.max(0, Math.min(params.y, dm.heightPixels - badgeSize));
+                    params.x = (int) (dm.widthPixels * 0.449f);
+                    params.y = (int) (dm.heightPixels * 0.108f);
 
                     final ImageView badgeImg = new ImageView(KosherProtectionService.this);
                     applySealImage(KosherProtectionService.this, badgeImg);
                     badgeImg.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                    badgeImg.setAlpha(0.55f);
+                    badgeImg.setAlpha(0.42f);
+                    badgeImg.setClickable(false);
 
                     badgeImg.setVisibility(shouldShowBadge(KosherProtectionService.this) ? View.VISIBLE : View.GONE);
-
-                    // גרירה + הצמדה לדופן הקרובה. לחיצה בלי גרירה = לחיצה רגילה (כולל מנגנון 7 הלחיצות)
-                    final int touchSlop = (int) (8 * dm.density);
-                    badgeImg.setOnTouchListener(new View.OnTouchListener() {
-                        private int startX, startY;
-                        private float downRawX, downRawY;
-                        private boolean dragging;
-
-                        @Override
-                        public boolean onTouch(View v, MotionEvent e) {
-                            switch (e.getActionMasked()) {
-                                case MotionEvent.ACTION_DOWN:
-                                    startX = params.x;
-                                    startY = params.y;
-                                    downRawX = e.getRawX();
-                                    downRawY = e.getRawY();
-                                    dragging = false;
-                                    return true;
-                                case MotionEvent.ACTION_MOVE: {
-                                    float dx = e.getRawX() - downRawX;
-                                    float dy = e.getRawY() - downRawY;
-                                    if (!dragging && (Math.abs(dx) > touchSlop || Math.abs(dy) > touchSlop)) {
-                                        dragging = true;
-                                    }
-                                    if (dragging) {
-                                        params.x = Math.max(0, Math.min(startX + (int) dx, dm.widthPixels - badgeSize));
-                                        params.y = Math.max(0, Math.min(startY + (int) dy, dm.heightPixels - badgeSize));
-                                        try { windowManager.updateViewLayout(v, params); } catch (Throwable ignored) {}
-                                    }
-                                    return true;
-                                }
-                                case MotionEvent.ACTION_UP:
-                                    if (dragging) {
-                                        boolean toRight = params.x + badgeSize / 2 > dm.widthPixels / 2;
-                                        params.x = toRight ? dm.widthPixels - badgeSize - margin : margin;
-                                        try { windowManager.updateViewLayout(v, params); } catch (Throwable ignored) {}
-                                        bp.edit().putInt(KEY_BADGE_X, params.x).putInt(KEY_BADGE_Y, params.y).apply();
-                                    } else {
-                                        v.performClick();
-                                    }
-                                    return true;
-                                case MotionEvent.ACTION_CANCEL:
-                                    return true;
-                            }
-                            return false;
-                        }
-                    });
 
                     // 7 Clicks mechanism:
                     badgeImg.setOnClickListener(new View.OnClickListener() {

@@ -515,7 +515,7 @@ public class OwnerActivity extends Activity {
         badgeTextCol.addView(tvBadgeTitle);
         final TextView tvBadgeStatus = new TextView(this);
         tvBadgeStatus.setTextSize(12);
-        tvBadgeStatus.setText(isBadgeOn ? "מוצג — ניתן לגרור, נצמד לדופן" : "מוסתר — ההגנה ממשיכה לפעול ברקע");
+        tvBadgeStatus.setText(isBadgeOn ? "מוצג על המסך" : "מוסתר — ההגנה ממשיכה לפעול ברקע");
         tvBadgeStatus.setTextColor(isBadgeOn ? Color.parseColor("#059669") : Color.parseColor("#64748B"));
         badgeTextCol.addView(tvBadgeStatus);
         badgeCard.addView(badgeTextCol);
@@ -527,7 +527,7 @@ public class OwnerActivity extends Activity {
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                 prefs.edit().putBoolean(KosherProtectionService.KEY_BADGE_HIDDEN, !isChecked).apply();
                 KosherProtectionService.setBadgeVisibility(true);
-                tvBadgeStatus.setText(isChecked ? "מוצג — ניתן לגרור, נצמד לדופן" : "מוסתר — ההגנה ממשיכה לפעול ברקע");
+                tvBadgeStatus.setText(isChecked ? "מוצג על המסך" : "מוסתר — ההגנה ממשיכה לפעול ברקע");
                 tvBadgeStatus.setTextColor(isChecked ? Color.parseColor("#059669") : Color.parseColor("#64748B"));
             }
         });
