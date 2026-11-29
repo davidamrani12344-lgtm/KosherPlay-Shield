@@ -251,9 +251,9 @@ public class KosherProtectionService extends Service {
                     if (windowManager == null) return;
 
                     final DisplayMetrics dm = getResources().getDisplayMetrics();
-                    // לבקשת מנהל החברה: הסמל במיקום ובגודל המקוריים בדיוק – קבוע, לא זז ולא מוקטן.
-                    // 46.7% מרוחב המסך, ממוקם בחלק העליון כמו בגרסה 2.7.2.
-                    final int badgeSize = (int) (dm.widthPixels * 0.467f);
+                    // לבקשת מנהל החברה: הסמל במיקום ובגודל המקוריים בדיוק – קבוע, לא זז, לא מוקטן ולא חתוך.
+                    // בטלפון במצב רגיל (לאורך) זה בדיוק 46.7% מרוחב המסך, באותו מקום כמו בגרסה 2.7.2.
+                    final int badgeSize = badgeSizeFor(dm);
 
                     int layoutFlag;
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -268,13 +268,13 @@ public class KosherProtectionService extends Service {
                         badgeSize,
                         badgeSize,
                         layoutFlag,
-                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED,
+                        // הוסר FLAG_LAYOUT_NO_LIMITS: הוא איפשר לסמל לצאת מגבולות המסך – ואז הוא נחתך
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED,
                         PixelFormat.TRANSLUCENT
                     );
 
                     params.gravity = Gravity.TOP | Gravity.LEFT;
-                    params.x = (int) (dm.widthPixels * 0.449f);
-                    params.y = (int) (dm.heightPixels * 0.108f);
+                    placeBadge(params, dm);
 
                     final ImageView badgeImg = new ImageView(KosherProtectionService.this);
                     applySealImage(KosherProtectionService.this, badgeImg);
@@ -325,6 +325,32 @@ public class KosherProtectionService extends Service {
         registerScreenReceiver();
 
         return START_STICKY;
+    }
+
+    /** גודל הסמל: 46.7% מהצלע הקצרה של המסך – בטלפון לאורך זה בדיוק כמו קודם, ובמצב רוחב הוא לא גולש. */
+    private static int badgeSizeFor(DisplayMetrics dm) {
+        return (int) (Math.min(dm.widthPixels, dm.heightPixels) * 0.467f);
+    }
+
+    /** המיקום המקורי (0.449 / 0.108), עם הגבלה כך שהסמל תמיד נשאר כולו בתוך המסך. */
+    private static void placeBadge(WindowManager.LayoutParams p, DisplayMetrics dm) {
+        int size = badgeSizeFor(dm);
+        p.width = size;
+        p.height = size;
+        p.x = Math.max(0, Math.min((int) (dm.widthPixels * 0.449f), dm.widthPixels - size));
+        p.y = Math.max(0, Math.min((int) (dm.heightPixels * 0.108f), dm.heightPixels - size));
+    }
+
+    /** סיבוב מסך / שינוי גודל תצוגה – מחשבים מחדש כדי שהסמל לא ייחתך. */
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        try {
+            if (floatingBadgeView != null && windowManager != null && params != null) {
+                placeBadge(params, getResources().getDisplayMetrics());
+                windowManager.updateViewLayout(floatingBadgeView, params);
+            }
+        } catch (Throwable ignored) {}
     }
 
     @Override
