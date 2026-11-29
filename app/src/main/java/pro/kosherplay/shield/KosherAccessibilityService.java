@@ -52,6 +52,7 @@ public class KosherAccessibilityService extends AccessibilityService {
     public static final String KEY_SHOW_CLOSE_PAGE_POPUP = "show_close_page_popup";
 
     private long lastBlockTime = 0;
+    private long lastOwnerSync = 0;
     /** האפליקציה שנחסמה עכשיו – רק אם מותר לבקש עבורה קוד פתיחה (לא הגדרות ולא התקנות). */
     private String unlockablePkg = null;
 
@@ -74,6 +75,12 @@ public class KosherAccessibilityService extends AccessibilityService {
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event == null) return;
+        // Device Owner: מסנכרן הגבלות מערכת (פעם ב-5 שניות לכל היותר; לא עושה כלום אם המכשיר לא Device Owner)
+        long nowSync = System.currentTimeMillis();
+        if (nowSync - lastOwnerSync > 5000) {
+            lastOwnerSync = nowSync;
+            DeviceOwnerGuard.sync(this);
+        }
         // FIX: התראות/הודעות קופצות מאפליקציה חסומה ברקע לא אמורות לזרוק את המשתמש למסך הבית
         int type = event.getEventType();
         if (type == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED ||

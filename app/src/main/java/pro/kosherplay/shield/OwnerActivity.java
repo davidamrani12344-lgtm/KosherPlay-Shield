@@ -734,8 +734,35 @@ public class OwnerActivity extends Activity {
         list.addView(btnSites);
         addFeatureRow(list, FeatureFlags.REMOTE_PANEL, "פאנל ניהול מרחוק",
             "ניהול הטלפון מהטלפון של הבעלים.", false);
+        final boolean isOwner = DeviceOwnerGuard.isDeviceOwner(this);
         addFeatureRow(list, FeatureFlags.DEVICE_OWNER, "הגנת Device Owner",
-            "חסימת מצב בטוח, איפוס, התקנות ומחיקה ברמת המערכת.", false);
+            isOwner ? "פעיל במכשיר הזה: חוסם מצב בטוח, איפוס, התקנות, הסרה, אפשרויות מפתחים ושינוי שעה – ברמת המערכת."
+                    : "המכשיר לא מוגדר כ-Device Owner (מוגדר בחנות אחרי איפוס). כרגע אין לזה השפעה.", true);
+        if (isOwner) {
+            Button btnRemoveOwner = new Button(this);
+            btnRemoveOwner.setText("⚠️ הסרת הגנת Device Owner מהמכשיר");
+            btnRemoveOwner.setTextSize(12);
+            btnRemoveOwner.setTextColor(Color.parseColor("#B91C1C"));
+            btnRemoveOwner.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    new AlertDialog.Builder(OwnerActivity.this)
+                        .setTitle("להסיר את הגנת Device Owner?")
+                        .setMessage("אחרי ההסרה אפשר יהיה לאפס את המכשיר, להיכנס למצב בטוח ולהסיר את האפליקציה. "
+                            + "כדי להחזיר את ההגנה צריך איפוס והגדרה מחדש בחנות.")
+                        .setPositiveButton("הסר", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface d, int w) {
+                                boolean ok = DeviceOwnerGuard.removeDeviceOwner(OwnerActivity.this);
+                                Toast.makeText(OwnerActivity.this, ok ? "הגנת Device Owner הוסרה" : "ההסרה נכשלה", Toast.LENGTH_LONG).show();
+                            }
+                        })
+                        .setNegativeButton("ביטול", null)
+                        .show();
+                }
+            });
+            list.addView(btnRemoveOwner);
+        }
 
         new AlertDialog.Builder(this)
             .setTitle("תכונות מתקדמות")
@@ -779,6 +806,9 @@ public class OwnerActivity extends Activity {
                     FeatureFlags.set(OwnerActivity.this, key, on);
                     if (FeatureFlags.KOSHER_BROWSER.equals(key)) {
                         BrowserWhitelist.applyComponent(OwnerActivity.this, on);
+                    }
+                    if (FeatureFlags.DEVICE_OWNER.equals(key)) {
+                        DeviceOwnerGuard.sync(OwnerActivity.this);
                     }
                     Toast.makeText(OwnerActivity.this, on ? "התכונה הופעלה" : "התכונה כובתה", Toast.LENGTH_SHORT).show();
                 }

@@ -53,7 +53,8 @@ public class BlockActivity extends Activity {
         try {
             SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
             long until = System.currentTimeMillis() + (long) minutes * 60 * 1000;
-            prefs.edit().putLong(KEY_BYPASS_UNTIL, until).apply();
+            prefs.edit().putLong(KEY_BYPASS_UNTIL, until).commit();
+            DeviceOwnerGuard.sync(ctx); // שחרור זמני: התקנות נפתחות לבעלים
         } catch (Throwable ignored) {}
     }
 
@@ -61,7 +62,8 @@ public class BlockActivity extends Activity {
         if (ctx == null) return;
         try {
             SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-            prefs.edit().remove(KEY_BYPASS_UNTIL).apply();
+            prefs.edit().remove(KEY_BYPASS_UNTIL).commit();
+            DeviceOwnerGuard.sync(ctx); // "נעל כעת": ההגבלות חוזרות מיד
         } catch (Throwable ignored) {}
     }
 

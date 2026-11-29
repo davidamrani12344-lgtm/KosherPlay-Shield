@@ -113,6 +113,7 @@ public class KosherProtectionService extends Service {
     }
 
     public static void onProtectionToggled(final Context context, final boolean enabled) {
+        DeviceOwnerGuard.sync(context);
         new Handler(Looper.getMainLooper()).post(new Runnable() {
             @Override
             public void run() {
@@ -162,6 +163,7 @@ public class KosherProtectionService extends Service {
         instance = this;
         createNotificationChannel();
         LauncherIcons.ensureConsistent(this); // מתקן סמלים אחרי עדכון מגרסה ישנה
+        DeviceOwnerGuard.sync(this);
 
         Intent openIntent = new Intent(this, MainActivity.class);
         openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
