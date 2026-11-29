@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>מגן כשר – הפקת קודים לתמיכה</title>
+<style>
+  body{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:#f1f5f9;margin:0;padding:16px;color:#0f172a}
+  .card{max-width:440px;margin:0 auto;background:#fff;border-radius:16px;padding:20px;box-shadow:0 4px 18px rgba(15,23,42,.08)}
+  h1{font-size:20px;margin:0 0 4px} p.sub{color:#64748b;font-size:13px;margin:0 0 16px}
+  label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
+  input,select{width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:16px}
+  input.ltr{direction:ltr;text-align:left}
+  .seg{display:flex;gap:6px} .seg button{flex:1;padding:10px;border:1.5px solid #cbd5e1;background:#f8fafc;border-radius:10px;font-weight:700;font-size:14px}
+  .seg button.on{background:#0284c7;border-color:#0284c7;color:#fff}
+  .go{width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:#0f172a;color:#fff;font-size:16px;font-weight:800}
+  .out{margin-top:16px;padding:16px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;display:none}
+  .code{font-size:34px;font-weight:900;letter-spacing:4px;direction:ltr;text-align:center;font-family:ui-monospace,monospace}
+  .err{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🛡️ הפקת קודים לתמיכה</h1>
+  <p class="sub">לשימוש צוות התמיכה בלבד. כל הפקה נרשמת.</p>
+
+  <label>מפתח תמיכה</label>
+  <input id="key" type="password" class="ltr" autocomplete="off" placeholder="SUPPORT_KEY">
+
+  <label>מזהה המכשיר (מופיע במסך החסימה / שכחתי קוד)</label>
+  <input id="dev" class="ltr" autocomplete="off" placeholder="5b1c7bd33c42894e">
+
+  <label>סוג הקוד</label>
+  <div class="seg" id="types">
+    <button data-t="recovery" class="on">שכח קוד</button>
+    <button data-t="unlock">פתיחת אפליקציה</button>
+    <button data-t="payment">הפעלה</button>
+  </div>
+
+  <div id="unlockBox" class="hide">
+    <label>שם החבילה של האפליקציה</label>
+    <input id="pkg" class="ltr" placeholder="com.waze">
+    <label>לכמה זמן</label>
+    <select id="mode"><option value="30">ל-30 דקות</option><option value="perm">לצמיתות</option></select>
+  </div>
+
+  <button class="go" id="go">הפק קוד</button>
+  <div class="out" id="out"></div>
+</div>
+<script>
+  let type = 'recovery';
+  document.querySelectorAll('#types button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#types button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on'); type = b.dataset.t;
+    document.getElementById('unlockBox').classList.toggle('hide', type !== 'unlock');
+  });
+  document.getElementById('go').onclick = async () => {
+    const out = document.getElementById('out');
+    out.className = 'out'; out.style.display = 'block'; out.textContent = 'מפיק...';
+    try {
+      const r = await fetch('/api/support/codes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-support-key': document.getElementById('key').value },
+        body: JSON.stringify({ deviceId: document.getElementById('dev').value.trim(), type,
+          packageName: document.getElementById('pkg').value.trim(), mode: document.getElementById('mode').value })
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || ('שגיאה ' + r.status));
+      out.innerHTML = '';
+      const c = document.createElement('div'); c.className = 'code'; c.textContent = j.code;
+      const n = document.createElement('div'); n.style.marginTop = '8px'; n.textContent = j.note;
+      out.append(c, n);
+    } catch (e) {
+      out.className = 'out err'; out.textContent = '❌ ' + e.message;
+    }
+  };
+</script>
+</body>
+</html>
