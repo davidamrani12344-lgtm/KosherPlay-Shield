@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Build script for KosherPlay Shield v2.7.5.
+Build script for KosherPlay Shield (version is read from AndroidManifest.xml).
 Sanitized for source repository: All credentials, keystores, and secrets
 must be provided via environment variables at build time.
 """
@@ -34,13 +34,15 @@ APP_DIR = os.path.join(REPO_DIR, "app/src/main")
 res_dir = f"{APP_DIR}/res"
 src_dir = f"{APP_DIR}/java/pro/kosherplay/shield"
 assets_dir = f"{APP_DIR}/assets"
-build_dir = f"{REPO_DIR}/build_v275"
+build_dir = f"{REPO_DIR}/build_out"
 obj_dir = f"{build_dir}/obj"
 dex_dir = f"{build_dir}/dex"
 release_dir = f"{REPO_DIR}/release"
 os.makedirs(release_dir, exist_ok=True)
 
 manifest_path = f"{APP_DIR}/AndroidManifest.xml"
+with open(manifest_path, encoding="utf-8") as _mf:
+    VERSION_NAME = re.search(r'android:versionName="([^"]+)"', _mf.read()).group(1)
 pin_path = f"{src_dir}/OwnerPin.java"
 device_api_path = f"{src_dir}/DeviceApi.java"
 
@@ -53,7 +55,7 @@ def run(cmd):
         raise RuntimeError(f"Command failed: {cmd}")
     return res.stdout
 
-print("=== Starting build v2.7.5 for KosherPlay Shield ===")
+print(f"=== Starting build v{VERSION_NAME} for KosherPlay Shield ===")
 
 with open(pin_path, "r", encoding="utf-8") as f:
     orig_pin = f.read()
@@ -161,7 +163,7 @@ aligned_apk = f"{build_dir}/aligned.apk"
 run(f"{ZIPALIGN} -f -p 4 {unaligned_apk} {aligned_apk}")
 
 # 9. Sign if keystore provided
-final_apk = f"{release_dir}/KosherPlay_Shield_v2.7.5.apk"
+final_apk = f"{release_dir}/KosherPlay_Shield_v{VERSION_NAME}.apk"
 if os.path.exists(KEYSTORE) and not KEYSTORE.startswith("REPLACE_"):
     print("9. Apksigner signing...")
     run(f"{APKSIGNER} sign --ks {KEYSTORE} --ks-pass pass:{KEYSTORE_PASS} --key-pass pass:{KEY_PASS} --ks-key-alias {KEY_ALIAS} --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out {final_apk} {aligned_apk}")

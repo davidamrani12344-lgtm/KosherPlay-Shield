@@ -1,0 +1,84 @@
+# בניית APK אוטומטית ב-GitHub Actions (מגן כשר / KosherPlay Shield)
+#
+# מצב שחרור (ללקוחות): כשכל הסודות מוגדרים ב-Settings → Secrets and variables → Actions:
+#   KEYSTORE_BASE64  – קובץ ה-keystore בקידוד base64
+#   KEYSTORE_PASS, KEY_ALIAS, KEY_PASS
+#   RECOVERY_SECRET, DEVICE_API_KEY, API_BASE_URL
+# מצב בדיקה: אם חסר משהו – נבנה APK חתום במפתח בדיקה זמני, מסומן TEST.
+#   הוא לא מתעדכן מעל גרסה קיימת (חתימה אחרת) ואסור להפיץ אותו ללקוחות.
+#   בלי RECOVERY_SECRET – קודי שחזור/אישור נדחים (הגנה מובנית).
+
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [company-merge, main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK (build-tools 34 + platform 34)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" "platforms;android-34" > /dev/null
+
+      - name: Decide build mode
+        id: mode
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          RECOVERY_SECRET: ${{ secrets.RECOVERY_SECRET }}
+          DEVICE_API_KEY: ${{ secrets.DEVICE_API_KEY }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$RECOVERY_SECRET" ] && [ -n "$DEVICE_API_KEY" ] && [ -n "$API_BASE_URL" ]; then
+            echo "mode=release" >> "$GITHUB_OUTPUT"
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "keystore=$RUNNER_TEMP/release.jks" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=test" >> "$GITHUB_OUTPUT"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass testtest -keypass testtest \
+              -alias test -keyalg RSA -keysize 2048 -validity 30 -dname "CN=TEST BUILD - NOT FOR CUSTOMERS" > /dev/null
+            echo "keystore=$RUNNER_TEMP/test.jks" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          KEYSTORE_PATH: ${{ steps.mode.outputs.keystore }}
+          KEYSTORE_PASS: ${{ steps.mode.outputs.mode == 'release' && secrets.KEYSTORE_PASS || 'testtest' }}
+          KEY_ALIAS: ${{ steps.mode.outputs.mode == 'release' && secrets.KEY_ALIAS || 'test' }}
+          KEY_PASS: ${{ steps.mode.outputs.mode == 'release' && secrets.KEY_PASS || 'testtest' }}
+          RECOVERY_SECRET: ${{ secrets.RECOVERY_SECRET }}
+          DEVICE_API_KEY: ${{ secrets.DEVICE_API_KEY }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+        run: python3 build_apk.py
+
+      - name: Check secrets (required for release)
+        run: |
+          APK=$(ls release/*.apk | head -1)
+          if [ "${{ steps.mode.outputs.mode }}" = "release" ]; then
+            python3 tools/check_secrets.py "$APK"
+          else
+            python3 tools/check_secrets.py "$APK" || echo "::warning::TEST build – keys not injected. Do NOT distribute."
+            mv "$APK" "${APK%.apk}_TEST-NOT-FOR-CUSTOMERS.apk"
+          fi
+          ls -la release/
+          sha256sum release/*.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KosherPlay-Shield-${{ steps.mode.outputs.mode }}-${{ github.sha }}
+          path: release/*.apk
+          retention-days: 14
