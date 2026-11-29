@@ -8,26 +8,84 @@
 package pro.kosherplay.shield;
 
 public final class R {
+  public static final class color {
+    public static final int colorAccent=0x7f010000;
+    public static final int colorDanger=0x7f010001;
+    public static final int colorPrimary=0x7f010002;
+    public static final int colorPrimaryDark=0x7f010003;
+    public static final int colorWhite=0x7f010004;
+  }
   public static final class drawable {
-    public static final int kosher_play_seal=0x7f010000;
-    public static final int kosher_play_seal_classic=0x7f010001;
-    public static final int kosher_play_seal_shield=0x7f010002;
-    public static final int kosher_play_seal_titanium=0x7f010003;
+    public static final int ic_launcher_g3=0x7f020000;
+    public static final int kosher_play_seal=0x7f020001;
+    public static final int kosher_play_seal_classic=0x7f020002;
+    public static final int kosher_play_seal_shield=0x7f020003;
+    public static final int kosher_play_seal_titanium=0x7f020004;
+    public static final int kp_lite_logo=0x7f020005;
+    public static final int launcher_fix_kosher_1777=0x7f020006;
+    public static final int vendor_em_hakosharot=0x7f020007;
+  }
+  public static final class id {
+    public static final int btn_cancel=0x7f030000;
+    public static final int btn_confirm=0x7f030001;
+    public static final int btn_reg=0x7f030002;
+    public static final int btn_remove_da=0x7f030003;
+    public static final int et_payment_code=0x7f030004;
+    public static final int et_phone=0x7f030005;
+    public static final int help=0x7f030006;
+    public static final int subText=0x7f030007;
+    public static final int tv_device_id=0x7f030008;
+    public static final int tv_subtext=0x7f030009;
+    public static final int tv_title=0x7f03000a;
+  }
+  public static final class layout {
+    public static final int activity_code_payment=0x7f040000;
+    public static final int activity_reg_after_reset=0x7f040001;
   }
   public static final class mipmap {
-    public static final int ic_launcher=0x7f020000;
-    public static final int ic_launcher_classic=0x7f020001;
-    public static final int ic_launcher_round=0x7f020002;
-    public static final int ic_launcher_shield=0x7f020003;
-    public static final int ic_launcher_titanium=0x7f020004;
+    public static final int ic_launcher=0x7f050000;
+    public static final int ic_launcher_classic=0x7f050001;
+    public static final int ic_launcher_round=0x7f050002;
+    public static final int ic_launcher_shield=0x7f050003;
+    public static final int ic_launcher_titanium=0x7f050004;
   }
   public static final class string {
-    public static final int accessibility_service_desc=0x7f030000;
-    public static final int app_name=0x7f030001;
-    public static final int device_admin_desc=0x7f030002;
+    public static final int accessibility_service_desc=0x7f060000;
+    public static final int app_name=0x7f060001;
+    public static final int cancel=0x7f060002;
+    public static final int deviceAdminREmoval=0x7f060003;
+    public static final int deviceID=0x7f060004;
+    public static final int device_admin_desc=0x7f060005;
+    public static final int enterActivationCode=0x7f060006;
+    public static final int enterDeviceNUm=0x7f060007;
+    public static final int enterPaymentCode=0x7f060008;
+    public static final int enterPaymentCodeTitle=0x7f060009;
+    public static final int forgotCode=0x7f06000a;
+    public static final int helpText=0x7f06000b;
+    public static final int install=0x7f06000c;
+    /**
+     * License & Payment
+     */
+    public static final int kosherPlayWelcome=0x7f06000d;
+    public static final int numberIsntReggedForTransfer=0x7f06000e;
+    public static final int pleaseWait=0x7f06000f;
+    public static final int premissions_for_repay=0x7f060010;
+    public static final int reRegistering=0x7f060011;
+    /**
+     * Reset & Reactivation
+     */
+    public static final int reregister=0x7f060012;
+    public static final int sayar_mugan=0x7f060013;
+    public static final int send=0x7f060014;
+    public static final int vendor_em_hakosharot=0x7f060015;
+    /**
+     * Dealers
+     */
+    public static final int vendor_fix_kosher=0x7f060016;
+    public static final int vendor_kp_lite=0x7f060017;
   }
   public static final class xml {
-    public static final int accessibility_service_config=0x7f040000;
-    public static final int device_admin_policies=0x7f040001;
+    public static final int accessibility_service_config=0x7f070000;
+    public static final int device_admin_policies=0x7f070001;
   }
 }

@@ -15,11 +15,13 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * תקשורת עם הבוט של החברה ב-Vercel (התראות עקיפה + בקשות פתיחה).
+ * תקשורת עם הבוט של החברה ב-Vercel (התראות עקיפה + בקשות פתיחה + הפעלת רישיון + שחזור FRP).
  *
  * פורמט (לפי מפרט החברה):
  *   POST {API_BASE}/api/device/alert            – התראה על ניסיון עקיפה
  *   POST {API_BASE}/api/device/request-unlock   – בקשת פתיחת אפליקציה
+ *   POST {API_BASE}/api/device/activate         – הפעלת רישיון באמצעות קוד תשלום
+ *   POST {API_BASE}/api/device/reactivate       – שחזור רישיון לאחר איפוס יצרן לפי מספר טלפון
  *   Body:    {"deviceId","timestamp","eventType","packageName","details"}
  *   Headers: X-Device-Id, X-Signature = HMAC-SHA256(body, DEVICE_API_KEY) בקידוד hex (אותיות קטנות)
  *
@@ -56,6 +58,16 @@ public final class DeviceApi {
     /** בקשת פתיחת אפליקציה – הבוט שולח לבעלים כפתורי אישור, והבעלים מקבל קוד. */
     public static void requestUnlock(Context ctx, String pkg, String appName, Callback cb) {
         post(ctx.getApplicationContext(), "/api/device/request-unlock", "unlock_request", pkg, appName, cb);
+    }
+
+    /** אימות והפעלת רישיון לפי קוד תשלום */
+    public static void activateLicense(Context ctx, String paymentCode, Callback cb) {
+        post(ctx.getApplicationContext(), "/api/device/activate", "license_activation", paymentCode, "", cb);
+    }
+
+    /** שחזור רישיון לאחר איפוס יצרן / FRP */
+    public static void reactivateAfterReset(Context ctx, String phone, Callback cb) {
+        post(ctx.getApplicationContext(), "/api/device/reactivate", "reset_reactivation", phone, "", cb);
     }
 
     private static void post(final Context ctx, final String path, final String eventType,

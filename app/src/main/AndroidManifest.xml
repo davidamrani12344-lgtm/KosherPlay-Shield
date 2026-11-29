@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="pro.kosherplay.shield"
-    android:versionCode="274"
-    android:versionName="2.7.4">
+    android:versionCode="275"
+    android:versionName="2.7.5">
 
     <uses-sdk
         android:minSdkVersion="23"
@@ -26,12 +26,13 @@
         </intent>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
+        <package android:name="com.kosherplay.xiaomiplugin.demo" />
     </queries>
 
     <application
         android:label="@string/app_name"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:icon="@drawable/ic_launcher_g3"
+        android:roundIcon="@drawable/ic_launcher_g3"
         android:supportsRtl="true"
         android:hardwareAccelerated="true"
         android:usesCleartextTraffic="false"
@@ -41,13 +42,87 @@
             android:name=".MainActivity"
             android:label="@string/app_name"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher_round"
+            android:icon="@drawable/ic_launcher_g3"
+            android:roundIcon="@drawable/ic_launcher_g3"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout"
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
-            <!-- סעיף 4: אין כאן LAUNCHER. הסמל במסך מגיע מאחד האליאסים, ו-MainActivity לעולם לא מכובה -->
         </activity>
+
+        <!-- ברירת מחדל: כשר פלאי פלוס עם סמל כשר פליי המקורי ic_launcher_g3 -->
+        <activity-alias
+            android:name=".MainActivityDefault"
+            android:targetActivity=".MainActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_g3"
+            android:roundIcon="@drawable/ic_launcher_g3"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- ספק: פיקס כשר 1777 -->
+        <activity-alias
+            android:name=".MainActivityFixKosher1777"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/launcher_fix_kosher_1777"
+            android:roundIcon="@drawable/launcher_fix_kosher_1777"
+            android:label="@string/vendor_fix_kosher">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- ספק: אם הכשרות 1851 -->
+        <activity-alias
+            android:name=".MainActivityEmHakosharot"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/vendor_em_hakosharot"
+            android:roundIcon="@drawable/vendor_em_hakosharot"
+            android:label="@string/vendor_em_hakosharot">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- ספק: כשר פליי לייט (מגן פלוס) -->
+        <activity-alias
+            android:name=".MainActivityKPLite"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/kp_lite_logo"
+            android:roundIcon="@drawable/kp_lite_logo"
+            android:label="@string/vendor_kp_lite">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- אליאסים קודמים לתאימות -->
+        <activity-alias
+            android:name=".MainActivityShield"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_shield"
+            android:roundIcon="@mipmap/ic_launcher_shield"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <activity-alias
             android:name=".MainActivityClassic"
@@ -77,21 +152,23 @@
             </intent-filter>
         </activity-alias>
 
-        <activity-alias
-            android:name=".MainActivityShield"
-            android:targetActivity=".MainActivity"
-            android:enabled="true"
+        <!-- מסך תשלום והפעלת רישיון -->
+        <activity
+            android:name=".CodePaymentActivity"
+            android:label="@string/enterPaymentCodeTitle"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_shield"
-            android:roundIcon="@mipmap/ic_launcher_shield"
-            android:label="@string/app_name">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="stateVisible|adjustResize" />
 
-                        <activity
+        <!-- מסך שחזור רישיון לאחר איפוס יצרן / FRP -->
+        <activity
+            android:name=".RegAfterResetActivity"
+            android:label="@string/reregister"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="stateVisible|adjustResize" />
+
+        <activity
             android:name=".PageClosedActivity"
             android:label="דף זה נסגר"
             android:exported="false"
@@ -99,7 +176,8 @@
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"
             android:windowSoftInputMode="stateHidden" />
-<activity
+
+        <activity
             android:name=".BlockActivity"
             android:label="נעילת בעלים"
             android:exported="false"
@@ -115,11 +193,10 @@
             android:launchMode="singleTop"
             android:windowSoftInputMode="stateHidden|adjustResize" />
 
-        <!-- דפדפן כשר (תכונה מתקדמת): כבוי כברירת מחדל, מופעל ממסך הבעלים -->
         <activity
             android:name=".KosherBrowserActivity"
             android:label="דפדפן כשר"
-            android:icon="@mipmap/ic_launcher"
+            android:icon="@drawable/ic_launcher_g3"
             android:enabled="false"
             android:exported="true"
             android:launchMode="singleTask"

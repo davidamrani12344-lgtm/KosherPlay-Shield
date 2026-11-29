@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">כשר פלאי פלוס</string>
+    <string name="accessibility_service_desc">שירות נגישות של מגן כשר לזיהוי וחסימת אפליקציות ומניעת הסרת הגנות</string>
+    <string name="device_admin_desc">מנהל מכשיר עבור מגן כשר - מונע הסרת האפליקציה ושינוי הגדרות ללא אישור</string>
+    
+    <!-- License & Payment -->
+    <string name="kosherPlayWelcome">ברוכים הבאים לכשר פליי</string>
+    <string name="enterActivationCode">הזן קוד הפעלה</string>
+    <string name="enterPaymentCode">הזן קוד תשלום</string>
+    <string name="enterPaymentCodeTitle">תשלום באמצעות קוד</string>
+    <string name="forgotCode">לא זוכרים את קוד ההפעלה?</string>
+    <string name="helpText">צריכים עזרה? לחצו כאן: https://kosherplay.com</string>
+    <string name="deviceAdminREmoval">הסרת מנהל מכשיר / התקנה</string>
+    <string name="deviceID">מזהה מכשיר:</string>
+    <string name="install">הפעל רישיון</string>
+    <string name="pleaseWait">אנא המתן...</string>
+    
+    <!-- Reset & Reactivation -->
+    <string name="reregister">רישום לאחר איפוס או החלפת מכשיר</string>
+    <string name="premissions_for_repay">על מנת לאשר רישום מחדש, יש לשלוח בקשה דרך שירות לקוחות</string>
+    <string name="enterDeviceNUm">הזן מספר טלפון של המכשיר</string>
+    <string name="send">שחזר רישיון</string>
+    <string name="cancel">ביטול</string>
+    <string name="reRegistering">מבצע רישום מחדש...</string>
+    <string name="numberIsntReggedForTransfer">המספר אינו רשום להעברה או שגוי</string>
+    
+    <!-- Dealers -->
+    <string name="vendor_fix_kosher">פיקס כשר</string>
+    <string name="vendor_em_hakosharot">אם הכושרות</string>
+    <string name="vendor_kp_lite">מגן פלוס</string>
+    <string name="sayar_mugan">סייר מוגן</string>
+</resources>
