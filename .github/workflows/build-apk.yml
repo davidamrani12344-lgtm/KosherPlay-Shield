@@ -55,7 +55,6 @@ jobs:
 
       - name: Build
         env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
           KEYSTORE_PATH: ${{ steps.mode.outputs.keystore }}
           KEYSTORE_PASS: ${{ steps.mode.outputs.mode == 'release' && secrets.KEYSTORE_PASS || 'testtest' }}
           KEY_ALIAS: ${{ steps.mode.outputs.mode == 'release' && secrets.KEY_ALIAS || 'test' }}

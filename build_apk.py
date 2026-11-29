@@ -20,14 +20,14 @@ AAPT = f"{ANDROID_HOME}/build-tools/34.0.0/aapt"
 ANDROID_JAR = f"{ANDROID_HOME}/platforms/android-34/android.jar"
 
 # Build credentials and secrets - injected from environment or CI/CD
-KEYSTORE = os.environ.get("KEYSTORE_PATH", "REPLACE_WITH_KEYSTORE_PATH")
-KEYSTORE_PASS = os.environ.get("KEYSTORE_PASS", "REPLACE_WITH_KEYSTORE_PASSWORD")
-KEY_ALIAS = os.environ.get("KEY_ALIAS", "REPLACE_WITH_KEY_ALIAS")
-KEY_PASS = os.environ.get("KEY_PASS", "REPLACE_WITH_KEY_PASSWORD")
+KEYSTORE = (os.environ.get("KEYSTORE_PATH") or "REPLACE_WITH_KEYSTORE_PATH")
+KEYSTORE_PASS = (os.environ.get("KEYSTORE_PASS") or "REPLACE_WITH_KEYSTORE_PASSWORD")
+KEY_ALIAS = (os.environ.get("KEY_ALIAS") or "REPLACE_WITH_KEY_ALIAS")
+KEY_PASS = (os.environ.get("KEY_PASS") or "REPLACE_WITH_KEY_PASSWORD")
 
-RECOVERY_SECRET = os.environ.get("RECOVERY_SECRET", "REPLACE_WITH_SECRET_AT_BUILD_TIME")
-DEVICE_API_KEY = os.environ.get("DEVICE_API_KEY", "REPLACE_WITH_DEVICE_KEY_AT_BUILD_TIME")
-API_BASE = os.environ.get("API_BASE_URL", "https://REPLACE_WITH_API_BASE_URL")
+RECOVERY_SECRET = (os.environ.get("RECOVERY_SECRET") or "REPLACE_WITH_SECRET_AT_BUILD_TIME")
+DEVICE_API_KEY = (os.environ.get("DEVICE_API_KEY") or "REPLACE_WITH_DEVICE_KEY_AT_BUILD_TIME")
+API_BASE = (os.environ.get("API_BASE_URL") or "https://REPLACE_WITH_API_BASE_URL")
 
 REPO_DIR = os.path.dirname(os.path.abspath(__file__))
 APP_DIR = os.path.join(REPO_DIR, "app/src/main")
