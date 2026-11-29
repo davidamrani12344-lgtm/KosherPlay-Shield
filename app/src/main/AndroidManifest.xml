@@ -156,7 +156,7 @@
         <activity
             android:name=".CodePaymentActivity"
             android:label="@string/enterPaymentCodeTitle"
-            android:exported="true"
+            android:exported="false"
             android:launchMode="singleTop"
             android:windowSoftInputMode="stateVisible|adjustResize" />
 
@@ -164,7 +164,7 @@
         <activity
             android:name=".RegAfterResetActivity"
             android:label="@string/reregister"
-            android:exported="true"
+            android:exported="false"
             android:launchMode="singleTop"
             android:windowSoftInputMode="stateVisible|adjustResize" />
 

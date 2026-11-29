@@ -154,7 +154,7 @@ public class KosherBridge {
     public String getLauncherIcon() {
         try {
             SharedPreferences prefs = activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-            return prefs.getString(KEY_LAUNCHER_ICON, "shield");
+            return LauncherIcons.current(activity);
         } catch (Throwable t) {
             return "shield";
         }

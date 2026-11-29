@@ -64,32 +64,15 @@ public final class DealerManager {
             dealerId = DEALER_DEFAULT;
         }
 
-        PackageManager pm = context.getPackageManager();
-        String targetAlias = DEALER_ALIASES.get(dealerId);
-
-        try {
-            // מעבר על כל האליאסים: מפעילים את הנבחר ומכבים את האחרים
-            for (Map.Entry<String, String> entry : DEALER_ALIASES.entrySet()) {
-                String aliasCls = entry.getValue();
-                ComponentName cn = new ComponentName(context.getPackageName(), aliasCls);
-                int newState = aliasCls.equals(targetAlias)
-                        ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                        : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
-                pm.setComponentEnabledSetting(cn, newState, PackageManager.DONT_KILL_APP);
-            }
-
-            // שמירת הספק הנוכחי
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                   .edit()
-                   .putString(KEY_CURRENT_DEALER, dealerId)
-                   .apply();
-
-            Log.i(TAG, "Dealer successfully switched to: " + dealerId + " (" + targetAlias + ")");
-            return true;
-        } catch (Throwable t) {
-            Log.e(TAG, "Failed to switch dealer alias", t);
-            return false;
-        }
+        // שמירת הספק – והסמל עצמו מוחל במקום אחד בלבד (LauncherIcons),
+        // כדי שתמיד יהיה פעיל בדיוק סמל אחד (בלי כפילות עם shield/classic/titanium).
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+               .edit()
+               .putString(KEY_CURRENT_DEALER, dealerId)
+               .commit();
+        LauncherIcons.ensureConsistent(context);
+        Log.i(TAG, "Dealer switched to: " + dealerId);
+        return true;
     }
 
     public static String getDealerLabel(Context ctx, String dealerId) {

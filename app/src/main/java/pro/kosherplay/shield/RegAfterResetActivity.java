@@ -76,21 +76,8 @@ public class RegAfterResetActivity extends Activity {
 
         final String cleanInput = rawInput.replaceAll("[^0-9]", "");
 
-        // בדיקת מעקף בעלים: אם הוזן קוד בעלים (9801 / OwnerPin) או מספר טלפון הבעלים (0508476477)
-        if (LicenseManager.OWNER_PIN.equals(rawInput) || LicenseManager.OWNER_PIN.equals(cleanInput)
-                || "9801".equals(rawInput) || "9801".equals(cleanInput)
-                || OwnerPin.verify(this, rawInput) == OwnerPin.Result.OK
-                || cleanInput.equals(LicenseManager.OWNER_PHONE) || cleanInput.endsWith("508476477")) {
-            LicenseManager.getInstance().setLicenseActive(this, true, "OWNER_BYPASS", DealerManager.DEALER_DEFAULT);
-            BlockActivity.setBypassMinutes(this, 60);
-            Toast.makeText(this, "אימות בעלים מאושר (0508476477) — שחרור בעלים מלא הופעל!", Toast.LENGTH_LONG).show();
-            setResult(RESULT_OK);
-            Intent intent = new Intent(RegAfterResetActivity.this, MainActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            startActivity(intent);
-            finish();
-            return;
-        }
+        // SECURITY: הוסר מעקף מקומי (9801 / מספר טלפון). השחזור עובר דרך השרת,
+        // או בלי אינטרנט – בקוד שחזור יומי מהתמיכה (LicenseManager.reactivateAfterReset).
 
         final ProgressDialog pd = new ProgressDialog(this);
         pd.setMessage(getString(R.string.reRegistering));

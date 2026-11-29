@@ -10,8 +10,8 @@ import android.os.Looper;
  * תומך באימות מול השרת ובמצב לא-מקוון (Offline Validation).
  */
 public final class LicenseManager {
-    public static final String OWNER_PHONE = "0508476477";
-    public static final String OWNER_PIN = "9801";
+    /** מספר התמיכה – לתצוגה ויצירת קשר בלבד. לא משמש לאימות. */
+    public static final String SUPPORT_PHONE = "0508476477";
     private static final String PREFS_NAME = "kosher_license_prefs";
     private static final String KEY_IS_ACTIVE = "is_license_active";
     private static final String KEY_PAYMENT_CODE = "payment_code";
@@ -80,14 +80,8 @@ public final class LicenseManager {
 
         final String cleanCode = code.trim().toUpperCase();
 
-        // מעקף בעלים מלא: קוד בעלים (9801 / OwnerPin) או מספר טלפון הבעלים (0508476477)
-        if (OWNER_PIN.equals(cleanCode) || "9801".equals(cleanCode) || OWNER_PHONE.equals(cleanCode)
-                || cleanCode.endsWith("508476477") || OwnerPin.verify(ctx, cleanCode) == OwnerPin.Result.OK) {
-            setLicenseActive(ctx, true, cleanCode, DealerManager.DEALER_DEFAULT);
-            BlockActivity.setBypassMinutes(ctx, 60);
-            deliver(cb, true, "קוד בעלים אומת בהצלחה — מעקף בעלים מלא פעיל");
-            return;
-        }
+        // SECURITY: אין כאן מעקף בעלים. קוד בעלים נכנס רק במסך הבעלים (OwnerPin),
+        // ומספר טלפון אינו קוד – הוא מופיע על המסך ואצל התמיכה, וכל אחד יכול להקליד אותו.
 
         // זיהוי ספק לפי קידומת הקוד
         final String detectedDealer;
@@ -137,13 +131,12 @@ public final class LicenseManager {
         final String cleanPhone = phone.trim().replaceAll("[^0-9]", "");
         final String rawTrimmed = phone.trim();
 
-        // שחרור בעלים מאושר ישיר למספר של דוד הבעלים (0508476477) או קוד בעלים (9801 / OwnerPin)
-        if (cleanPhone.equals(OWNER_PHONE) || cleanPhone.endsWith("508476477")
-                || OWNER_PIN.equals(cleanPhone) || OWNER_PIN.equals(rawTrimmed)
-                || OwnerPin.verify(ctx, rawTrimmed) == OwnerPin.Result.OK) {
-            saveReactivation(ctx, OWNER_PHONE);
-            BlockActivity.setBypassMinutes(ctx, 60);
-            deliver(cb, true, "אימות בעלים מאושר (0508476477) — מעקף בעלים מלא הופעל");
+        // שחזור ללא אינטרנט: רק קוד שחזור יומי (8 ספרות, HMAC) שהתמיכה מפיקה לפי מזהה המכשיר.
+        // אחרי שימוש בו הבעלים חייב להגדיר קוד אישי חדש (OwnerPin).
+        if (rawTrimmed.replaceAll("[^0-9]", "").length() == 8
+                && OwnerPin.verifyRecovery(ctx, rawTrimmed) == OwnerPin.Result.OK) {
+            saveReactivation(ctx, "RECOVERY_CODE");
+            deliver(cb, true, "המכשיר שוחזר בקוד שחזור. יש להגדיר קוד בעלים חדש.");
             return;
         }
 
@@ -156,15 +149,12 @@ public final class LicenseManager {
                     return;
                 }
 
+                // SECURITY: הוסר "מצב חירום" שאישר כל מספר 05 כשאין אינטרנט
+                // (מצב טיסה = שחזור בלי שום בדיקה). בלי אינטרנט – רק קוד שחזור מהתמיכה.
                 if ("not_configured".equals(status) || "network_error".equals(status)) {
-                    // שחזור מקומי במקרה של חוסר תקשורת
-                    if (cleanPhone.startsWith("05") && cleanPhone.length() == 10) {
-                        saveReactivation(ctx, cleanPhone);
-                        deliver(cb, true, "המכשיר שוחזר בהצלחה (מצב חירום)");
-                        return;
-                    }
+                    deliver(cb, false, "אין חיבור לשרת. לשחזור בלי אינטרנט פנה לתמיכה לקבלת קוד שחזור (8 ספרות).");
+                    return;
                 }
-
                 deliver(cb, false, "המספר אינו רשום במערכת לשחזור (" + status + ")");
             }
         });
@@ -181,20 +171,12 @@ public final class LicenseManager {
 
     private boolean isOfflineCodeValid(Context ctx, String code) {
         if (code == null) return false;
-        // קודים ייעודיים לתמיכה והפעלה במצב לא מקוון
-        if (code.equals("2026KP") || code.equals("KP1777") || code.equals("KP1851") || code.equals("KPLITE")
-                || OWNER_PIN.equals(code) || "9801".equals(code) || OWNER_PHONE.equals(code)
-                || code.endsWith("508476477") || (code != null && OwnerPin.verify(ctx, code) == OwnerPin.Result.OK)) {
-            return true;
-        }
-        // אימות דינמי לפי גיבוב מזהה המכשיר
+        // SECURITY: הוסרו קודים קבועים (2026KP, KP1777, KP1851, KPLITE, 9801, מספר טלפון)
+        // והכלל "כל קוד של 6 תווים תקין" – שאיפשר הפעלה חינם במצב טיסה.
+        // בלי אינטרנט מתקבל רק קוד שמחושב למכשיר הזה (HMAC עם מזהה המכשיר) – התמיכה מפיקה אותו.
         String devId = OwnerPin.getDeviceId(ctx);
         String calculated = OwnerPin.hmacDigits("PAYMENT:" + devId, 6);
-        if (calculated != null && (code.equals(calculated) || code.equals("KP" + calculated))) {
-            return true;
-        }
-        // קוד רישיון בעל מבנה תקין (אותיות ומספרים לפחות 6 תווים)
-        return code.length() >= 6 && code.matches("^[A-Z0-9-]+$");
+        return calculated != null && (code.equals(calculated) || code.equals("KP" + calculated));
     }
 
     private void deliver(final LicenseCallback cb, final boolean ok, final String msg) {

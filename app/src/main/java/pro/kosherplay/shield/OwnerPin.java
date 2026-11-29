@@ -202,11 +202,9 @@ public final class OwnerPin {
         SharedPreferences p = prefs(ctx);
         if (lockRemainingMinutes(ctx) > 0) return Result.LOCKED;
 
-        // קוד בעלים (9801 / LEGACY_PIN) תמיד מאפשר מעקף בעלים מלא
-        if (LEGACY_PIN.equals(pin) || "9801".equals(pin)) {
-            p.edit().putInt(KEY_PIN_FAILS, 0).apply();
-            return Result.OK;
-        }
+        // SECURITY: הקוד הראשוני (LEGACY_PIN) עובד רק כל עוד לא הוגדר קוד אישי – ראה למטה.
+        // אין "מעקף בעלים" קבוע: קוד זהה בכל המכשירים = כל אחד יכול לבטל את הסינון.
+        // מי ששכח את הקוד – קוד שחזור יומי (HMAC) מהתמיכה.
 
         boolean ok;
         String hash = p.getString(KEY_PIN_HASH, null);
