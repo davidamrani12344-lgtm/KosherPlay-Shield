@@ -404,6 +404,29 @@ public class OwnerActivity extends Activity {
         });
         header.addView(btnFeatures);
 
+        // 🤖 עוזר חכם – השרת מאשר רק את המכשיר של בעל האפליקציה
+        Button btnAssistant = new Button(this);
+        btnAssistant.setText("🤖 עוזר חכם");
+        btnAssistant.setTextSize(14);
+        btnAssistant.setTypeface(Typeface.DEFAULT_BOLD);
+        btnAssistant.setTextColor(Color.parseColor("#0F172A"));
+        GradientDrawable asBg = new GradientDrawable();
+        asBg.setCornerRadius(14);
+        asBg.setColor(Color.parseColor("#E0F2FE"));
+        btnAssistant.setBackground(asBg);
+        LinearLayout.LayoutParams asParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        asParams.setMargins(0, 4, 0, 4);
+        btnAssistant.setLayoutParams(asParams);
+        btnAssistant.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(OwnerActivity.this, AssistantActivity.class));
+            }
+        });
+        header.addView(btnAssistant);
+
         // Master Protection Card
         final SharedPreferences prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         boolean isMasterOn = prefs.getBoolean(KEY_PROTECTION_ENABLED, true);
