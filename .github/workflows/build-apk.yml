@@ -16,7 +16,7 @@ on:
     branches: [company-merge, main]
 
 permissions:
-  contents: read
+  contents: write   # כדי לשמור את ה-APK בענף apk-builds להורדה ישירה
 
 jobs:
   build:
@@ -81,3 +81,14 @@ jobs:
           name: KosherPlay-Shield-${{ steps.mode.outputs.mode }}-${{ github.sha }}
           path: release/*.apk
           retention-days: 14
+
+      # שמירת ה-APK בענף apk-builds – קישור הורדה ישיר, בלי ZIP
+      - name: Publish APK to apk-builds branch
+        run: |
+          cd release
+          rm -f *.idsig
+          git init -q
+          git checkout -q -b apk-builds
+          git add *.apk
+          git -c user.name="build-bot" -c user.email="build-bot@users.noreply.github.com" commit -q -m "APK from ${GITHUB_SHA::7} (${{ steps.mode.outputs.mode }})"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" apk-builds
