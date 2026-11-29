@@ -126,6 +126,74 @@ public final class DeviceApi {
         }).start();
     }
 
+    public interface JsonCallback { void done(boolean ok, JSONObject result, String error); }
+
+    /**
+     * בקשה חתומה כללית (למשל לעוזר החכם). גוף הבקשה = extra + deviceId + timestamp.
+     * התשובה (גם בשגיאה) חוזרת כ-JSON ב-Thread הראשי.
+     */
+    public static void postSigned(final Context ctx, final String path, final JSONObject extra, final JsonCallback cb) {
+        if (!isConfigured()) {
+            deliverJson(cb, false, null, "not_configured");
+            return;
+        }
+        final Context app = ctx.getApplicationContext();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                HttpURLConnection conn = null;
+                try {
+                    String deviceId = OwnerPin.getDeviceId(app);
+                    JSONObject body = extra != null ? new JSONObject(extra.toString()) : new JSONObject();
+                    body.put("deviceId", deviceId);
+                    body.put("timestamp", System.currentTimeMillis() / 1000);
+                    byte[] bytes = body.toString().getBytes("UTF-8");
+
+                    conn = (HttpURLConnection) new URL(API_BASE + path).openConnection();
+                    conn.setRequestMethod("POST");
+                    conn.setConnectTimeout(10000);
+                    conn.setReadTimeout(45000); // תשובת AI יכולה לקחת זמן
+                    conn.setDoOutput(true);
+                    conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                    conn.setRequestProperty("X-Device-Id", deviceId);
+                    conn.setRequestProperty("X-Signature", hmacHex(bytes));
+                    OutputStream os = conn.getOutputStream();
+                    os.write(bytes);
+                    os.close();
+
+                    int code = conn.getResponseCode();
+                    java.io.InputStream in = code < 400 ? conn.getInputStream() : conn.getErrorStream();
+                    java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                    if (in != null) {
+                        byte[] buf = new byte[4096];
+                        int n;
+                        while ((n = in.read(buf)) > 0 && bo.size() < 200000) bo.write(buf, 0, n);
+                        in.close();
+                    }
+                    JSONObject r;
+                    try { r = new JSONObject(bo.toString("UTF-8")); } catch (Throwable t) { r = new JSONObject(); }
+                    if (code == 200 && r.optBoolean("success", false)) {
+                        deliverJson(cb, true, r, null);
+                    } else {
+                        deliverJson(cb, false, r, r.optString("error", "http_" + code));
+                    }
+                } catch (Throwable t) {
+                    deliverJson(cb, false, null, "network_error");
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+            }
+        }).start();
+    }
+
+    private static void deliverJson(final JsonCallback cb, final boolean ok, final JSONObject r, final String err) {
+        if (cb == null) return;
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() { cb.done(ok, r, err); }
+        });
+    }
+
     static String hmacHex(byte[] data) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(DEVICE_API_KEY.getBytes("UTF-8"), "HmacSHA256"));
